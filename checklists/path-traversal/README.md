@@ -1,237 +1,94 @@
-# Path Traversal Testing Checklist
+# Path Traversal – Master Directory
 
-This checklist provides a practical sequence of tests to identify path traversal vulnerabilities during CTFs, penetration tests, or bug bounty engagements. It is designed to help testers move from basic checks to more advanced bypass techniques in a structured, repeatable manner.
-
----
-
-## 1. Identify User-Controlled File Path Inputs
-
-Before testing, locate any input that influences file access:
-
-- `filename=`  
-- `path=`  
-- `file=`  
-- `image=`  
-- `template=`  
-- `document=`  
-- Any URL that loads files: `/load`, `/view`, `/download`, `/image`, `/content`, `/report`
-
-Confirm user input is reflected in filesystem-related behavior.
+This folder (`/checklists/path-traversal/`) contains all documentation, examples, explanations, and checklists related to **Path Traversal vulnerabilities**.  
+It is organized into clear subfolders so that both beginners and experienced testers can navigate, learn, and apply the material easily — whether during a CTF, penetration test, bug bounty assessment, or internal security audit.
 
 ---
 
-## 2. Start With Basic Traversal Payloads
+## 📁 Folder Overview
 
-Test classic directory traversal sequences:
-
-- `../`  
-- `../../`  
-- `../../../etc/passwd`  
-- On Windows: `..\..\..\windows\win.ini`
-
-Observe whether:
-
-- file content changes  
-- the server errors differently  
-- response times change  
-
-Any deviation may indicate traversal handling.
+### **01-path-traversal/**
+Contains the introductory documentation explaining what Path Traversal is, how it occurs, and why it matters.  
+This is the foundation for understanding all subsequent files.
 
 ---
 
-## 3. Try URL-Encoded Traversal
-
-If basic traversal fails, test encoded versions:
-
-- `%2e%2e%2f`  
-- `%2e%2e/`  
-- `..%2f`  
-- `%2e%2e%5c` (Windows)  
-- Double-encoded: `%252e%252e%252f`
-
-Look for decoding behavior differences.
+### **02-reading-arbitrary-files/**
+Explains how attackers access sensitive files through directory traversal flaws.  
+Contains step-by-step examples, logic breakdowns, and safe test scenarios.
 
 ---
 
-## 4. Test Encoded Slash Variants
+### **03-common-obstacles/**
+Covers the most frequently used filters, validations, and security controls that developers try to implement — and how they can fail.  
+Each sub-file documents one specific obstacle and includes detailed explanations and bypass reasoning.
 
-Check if server decodes slashes:
+This includes topics such as:
 
-- `%2f` ( `/` )  
-- `%5c` ( `\` )  
-- Double-encoded slash: `%252f`
-
-A successful decode may reveal traversal opportunities.
-
----
-
-## 5. Attempt Absolute Path Bypass
-
-Test whether the server accepts an absolute path directly:
-
-- `/etc/passwd`  
-- `/proc/self/environ`  
-- `/var/log/auth.log`  
-- `C:\Windows\win.ini`
-
-If allowed, prefix validation may be weak.
+- Absolute path bypass  
+- Null-byte behaviors  
+- Non-recursive stripping  
+- Double decoding  
+- Mixed separators  
+- Start-of-path validation bypass  
+- And several other real-world cases
 
 ---
 
-## 6. Check for Non-Recursive Filtering Bypasses
+### **04-preventing-path-traversal/**
+This is the defensive section.  
+It contains in-depth guidance meant for engineers, security teams, and organizations to correctly harden their systems and eliminate the root cause of traversal vulnerabilities.
 
-Some servers strip `../` only once. Test nested or padded sequences:
-
-- `....//`  
-- `..../..\/`  
-- `..%2e%2e/`  
-- `....\\../`
-
-Watch for filters exposing traversal after stripping.
+This folder is not part of the attack checklist — it exists for remediation and educational completeness.
 
 ---
 
-## 7. Test Null Byte Bypass
+## 🧭 The Main Checklist
 
-If the server requires a safe extension (e.g., `.png`), try:
+The file:
 
-- `/etc/passwd%00.png`  
-- `/etc/hosts%00.jpg`
+### **`path-traversal-checklist.md`**
 
-Look for mismatch between validation and filesystem interpretation.
+is the **central actionable checklist** for testers.
 
----
+This document is designed to be used directly during:
 
-## 8. Try Double-Decoding Payloads
+- Web application penetration tests  
+- Bug bounty assessments  
+- CTF challenges  
+- Internal audit/manual validation  
+- Configuration verification before production releases  
 
-If encoded payloads are sanitized, use double-encoded variants:
+It provides the *full attack flow* — from simple payload attempts to advanced bypass verification — allowing testers to confirm whether any misconfiguration or path-handling flaw exists.
 
-- `%252e%252e%252fetc%252fpasswd`  
-- `..%252f..%252fsecret.txt`
+Organizations can also use this checklist internally to:
 
-Check whether deeper layers decode again and reintroduce traversal.
-
----
-
-## 9. Test Mixed Slash Payloads
-
-Servers handling mixed OS conventions may accept:
-
-- `..\../`  
-- `../..\\`  
-- `..\\..\\`
-
-Useful when the app filters only one slash variant.
+- Verify their systems are properly hardened  
+- Test their own APIs and file-handling code  
+- Validate whether remediation is effective  
+- Ensure new deployments don't reintroduce traversal weaknesses  
 
 ---
 
-## 10. Validate Behavior of Start-of-Path Restrictions
+## 🏁 How to Use This Directory
 
-If the app forces a required prefix (e.g., `/static/`), try injecting traversal after it:
-
-- `/static/../../../../etc/passwd`  
-- `/images/../config.yaml`
-
-Check if the final resolved path escapes the expected directory.
-
----
-
-## 11. Look for Overlong or Chunked Traversal
-
-Sometimes extremely long or repeated sequences bypass filters:
-
-- 50+ repetitions of `../`  
-- Deeply nested encoded segments  
-- Mixed encoded + literal traversal chains
-
-Useful for poorly implemented sanitizers.
+1. **Start with** `01-path-traversal/`  
+2. **Understand common attack patterns** in `02-reading-arbitrary-files/`  
+3. **Explore real-world bypass techniques** in `03-common-obstacles/`  
+4. **Use the master checklist** (`path-traversal-checklist.md`) during testing  
+5. **Refer to** `04-preventing-path-traversal/` for accurate remediation guidance  
 
 ---
+## 📚 Quick Navigation
 
-## 12. Identify File Inclusion Routes With Weak Extension Filtering
-
-Even when the server enforces extensions, test:
-
-- alternate extensions: `.txt`, `.log`, `.cfg`  
-- tricking extension validation using extra suffixes: `passwd.jpg`  
-- bypass via merged paths: `../etc/passwd/.png`
-
-Test whether the server uses only suffix-based filtering.
-
----
-
-## 13. Attempt OS-Specific Payload Variants
-
-Test platform-specific traversal behaviors:
-
-**Linux/Unix**
-- `/etc/passwd`
-- `/proc/self/environ`
-- `/home/*/.ssh/id_rsa`
-
-**Windows**
-- `C:\Windows\win.ini`
-- `C:\Users\Public\Documents\`
-
-This reveals which filesystem conventions the backend follows.
-
----
-
-## 14. Test Symlink Behavior (If Writable Paths Exist)
-
-If the application allows file uploads or temporary file creation:
-
-- Upload a symlink pointing to a sensitive file
-- Check whether the server resolves it normally
-
-Note: Only applicable when write access exists.
-
----
-
-## 15. Observe Error Messages and Response Differences
-
-Track:
-
-- Absolute vs relative path errors  
-- Encoding-related errors  
-- Differences between 404/403/500  
-- Partial file reads  
-- Truncated content  
-
-Error patterns often reveal inconsistencies in how the server processes paths.
-
----
-
-## 16. Use Fuzzing for Uncommon Encodings
-
-If everything fails, fuzz with:
-
-- Rare Unicode dot/slash characters  
-- Overlong UTF-8 encodings  
-- Mixed encoding layers  
-- Obscure path separators (e.g., `%c0%af`)  
-
-Some servers accept unexpected variants.
-
----
-
-## Summary Checklist (Quick Mode)
-
-- [ ] Test raw `../` traversal  
-- [ ] Test encoded traversal  
-- [ ] Test encoded slashes  
-- [ ] Test absolute paths  
-- [ ] Test nested traversal padding  
-- [ ] Test null byte extension bypass  
-- [ ] Test double-decoding  
-- [ ] Test mixed OS separators  
-- [ ] Test prefix-based validation flaws  
-- [ ] Test long/oversized traversal chains  
-- [ ] Test extension enforcement bypasses  
-- [ ] Test OS-specific payloads  
-- [ ] Check symlink behavior (if write access)  
-- [ ] Analyze error responses  
-- [ ] Fuzz uncommon encodings  
-
-This checklist provides a complete path traversal testing workflow for real-world pentests, CTFs, and bug bounty work.
+- [01 – What Is Path Traversal?](01-path-traversal/what-is-path-traversal.md)
+- [02 – Reading Arbitrary Files](02-reading-arbitrary-files/reading-arbitrary-files.md)
+- [03 – Common Obstacles](03-common-obstacles/README.md)
+  - [Absolute Path Bypass](03-common-obstacles/absolute-path-bypass.md)
+  - [Null Byte / Extension Validation Bypass](03-common-obstacles/extension-validation-null-byte-bypass.md)
+  - [Sequences Stripped Non-Recursively](03-common-obstacles/sequences-stripped-non-recursively.md)
+  - [Double-Decode Bypass](03-common-obstacles/sequences-stripped-with-double-decode.md)
+  - [Start-of-Path Validation Bypass](03-common-obstacles/validation-of-start-of-path.md)
+- [04 – Preventing Path Traversal](04-preventing-path-traversal/how-to-prevent-path-traversal.md)
+- **[Master Checklist](path-traversal-checklist.md)** → *Mostly to be used during testing*
 
